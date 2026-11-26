@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>字迹仿制台 · 个人字库工具</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root{
+    --bg:#f5f3ef; --card:#ffffff; --ink:#23201d; --muted:#7b746c;
+    --line:#e6e0d8; --accent:#b4472f; --accent-soft:#f7e7e1;
+    --ok:#2f7d59; --warn:#b7791f; --shadow:0 6px 20px rgba(45,35,25,.07);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif}
+  button,input,textarea,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 22px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-size:22px}
+  .brand h1{margin:0;font-size:18px;letter-spacing:.5px}
+  .brand p{margin:0;color:var(--muted);font-size:12px}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:13px;transition:.15s}
+  .btn:hover{border-color:#cfc5b8;background:#faf8f5}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#9d3c28}
+  .btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}
+  .btn.danger{color:#a33;border-color:#edd9d9}
+  .layout{display:grid;grid-template-columns:330px minmax(420px,1fr) 268px;gap:14px;padding:16px;max-width:1500px;margin:0 auto;align-items:start}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px}
+  .panel h2{font-size:14px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+  .panel h2 .num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:700}
+  .panel section + section{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line)}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .row > *{min-width:0}
+  label.field{display:block;font-size:12px;color:var(--muted);margin:8px 0 3px}
+  input[type=number],input[type=text],textarea,select{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 9px;background:#fff;outline:none}
+  input[type=number]:focus,input[type=text]:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(180,71,47,.08)}
+  textarea{resize:vertical}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .sample-wrap{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#faf8f5;margin-top:8px}
+  #sampleCanvas{display:block;width:100%;height:auto;cursor:crosshair}
+  .hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .inline{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  #cropBox{display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px;border:1px dashed var(--line);border-radius:10px;background:#fcfbf9}
+  #cropCanvas{width:76px;height:76px;object-fit:contain;background:linear-gradient(45deg,#f1eee9 25%,transparent 25%,transparent 75%,#f1eee9 75%),linear-gradient(45deg,#f1eee9 25%,transparent 25%,transparent 75%,#f1eee9 75%);background-size:12px 12px;background-position:0 0,6px 6px;border-radius:6px;border:1px solid var(--line)}
+  .glyph-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px;max-height:190px;overflow:auto;margin-top:8px;padding-right:2px}
+  .glyph{position:relative;border:1px solid var(--line);border-radius:8px;background:#fff;aspect-ratio:1;display:grid;place-items:center;overflow:hidden}
+  .glyph img{max-width:88%;max-height:88%;object-fit:contain}
+  .glyph b{position:absolute;left:3px;bottom:1px;font-size:10px;color:var(--muted);background:rgba(255,255,255,.85);padding:0 3px;border-radius:4px}
+  .glyph .del{position:absolute;right:2px;top:2px;width:17px;height:17px;line-height:14px;border:0;border-radius:50%;background:rgba(255,255,255,.9);color:#a33;font-size:12px;padding:0}
+  .empty{color:var(--muted);font-size:12px;padding:10px;border:1px dashed var(--line);border-radius:8px;text-align:center}
+  .center-col{display:flex;flex-direction:column;gap:12px}
+  #textInput{min-height:104px;font-size:15px;line-height:1.7}
+  .preview-shell{border:1px solid var(--line);border-radius:12px;background:#faf8f5;padding:14px;min-height:260px;display:flex;align-items:center;justify-content:center;overflow:auto}
+  #previewCanvas{max-width:100%;height:auto;background:transparent;box-shadow:0 3px 12px rgba(0,0,0,.05)}
+  .coverage{display:flex;gap:10px;align-items:flex-start;font-size:12px;color:var(--muted);padding:8px 10px;background:#fbfaf8;border-radius:9px;border:1px solid var(--line)}
+  .coverage strong{color:var(--ink)}
+  .missing{color:#a33;word-break:break-all}
+  .slider-row{margin-bottom:11px}
+  .slider-row .lab{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:2px}
+  .slider-row .lab b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+  .swatch{display:flex;align-items:center;gap:8px}
+  input[type=color]{width:42px;height:32px;border:1px solid var(--line);border-radius:8px;padding:2px;background:#fff}
+  .footnote{font-size:11px;color:var(--muted);text-align:center;padding:6px 16px 22px;line-height:1.7}
+  #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:#23201d;color:#fff;padding:9px 16px;border-radius:9px;font-size:13px;opacity:0;pointer-events:none;transition:.22s;z-index:99;max-width:80vw;text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media(max-width:1120px){.layout{grid-template-columns:1fr 1fr}.center-col{grid-column:1/-1;grid-row:1}.panel.right{grid-column:2}}
+  @media(max-width:760px){.layout{grid-template-columns:1fr;padding:10px}.center-col,.panel.right{grid-column:auto;grid-row:auto}.topbar{padding:10px 12px;align-items:flex-start}.brand p{display:none}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">✍</div>
+    <div><h1>字迹仿制台</h1><p>上传样本 → 建立个人字库 → 排版导出 · 本地运行，不上传任何图片</p></div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="btnDemo">载入示例</button>
+    <button class="btn" id="btnSave">保存工程</button>
+    <button class="btn" id="btnLoad">载入工程</button>
+    <button class="btn primary" id="btnInstall" hidden>安装应用</button>
+    <input type="file" id="projectInput" accept=".json,application/json" hidden>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- 左：样本与字库 -->
+  <aside class="panel left">
+    <section>
+      <h2><span class="num">1</span>手写样本</h2>
+      <div class="row">
+        <input type="file" id="imageInput" accept="image/*" hidden>
+        <button class="btn primary" id="btnUpload">上传图片</button>
+        <button class="btn" id="btnClearSample">清空</button>
+        <span class="hint" id="sampleName" style="margin:0">未载入样本</span>
+      </div>
+      <div class="sample-wrap"><canvas id="sampleCanvas" width="600" height="600"></canvas></div>
+      <div class="hint">点击格子选中 → 下方预览并存入字库。支持拍照/截图的手写或印刷字体样本。</div>
+      <div class="two">
+        <div><label class="field">行数</label><input type="number" id="rows" min="1" max="30" value="10"></div>
+        <div><label class="field">列数</label><input type="number" id="cols" min="1" max="30" value="10"></div>
+      </div>
+      <div class="two">
+        <div>
+          <label class="field">边距 <span id="marginVal">4%</span></label>
+          <input type="range" id="margin" min="0" max="15" step="0.5" value="4">
+        </div>
+        <div>
+          <label class="field">格间距 <span id="gapVal">1%</span></label>
+          <input type="range" id="gap" min="0" max="6" step="0.2" value="1">
+        </div>
+      </div>
+      <div class="two">
+        <div>
+          <label class="field">墨色阈值 <span id="thresholdVal">170</span></label>
+          <input type="range" id="threshold" min="0" max="255" value="170">
+        </div>
+        <div style="display:flex;align-items:flex-end;padding-bottom:8px">
+          <label class="inline"><input type="checkbox" id="invert"> 深底浅字</label>
+        </div>
+      </div>
+      <label class="field">字符序列（按从左到右、从上到下，与格子一一对应）</label>
+      <textarea id="chars" rows="3" spellcheck="false"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn primary" id="btnApply">应用切分并入库</button>
+        <span class="hint" id="charCount" style="margin:0"></span>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">2</span>单字校正</h2>
+      <div id="cropBox">
+        <canvas id="cropCanvas" width="76" height="76"></canvas>
+        <div style="flex:1">
+          <label class="field" style="margin-top:0">对应字符</label>
+          <input type="text" id="charInput" maxlength="2" placeholder="点上方格子后填写">
+          <button class="btn primary" id="btnStore" style="margin-top:7px;width:100%">存入字库</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="num">3</span>我的字库 <span id="glyphCount" style="color:var(--muted);font-weight:400"></span></h2>
+      <div id="glyphGrid" class="glyph-grid"><div class="empty">暂无字形，先上传样本并切分</div></div>
+      <div class="hint">缺字会用所选系统字体自动补齐，可继续补写样本覆盖它。</div>
+    </section>
+  </aside>
+
+  <!-- 中：文字与预览 -->
+  <div class="center-col">
+    <section class="panel">
+      <h2><span class="num">4</span>输入文字</h2>
+      <textarea id="textInput" spellcheck="false">你好，世界！
+这是用你的字迹排出来的。</textarea>
+      <div class="coverage" id="coverage"></div>
+    </section>
+
+    <section class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h2 style="margin:0"><span class="num">5</span>实时预览</h2>
+        <div class="row">
+          <label class="inline"><input type="checkbox" id="transparentBg" checked> 透明背景</label>
+          <button class="btn" id="btnCopy">复制图片</button>
+          <button class="btn" id="btnSvg">导出 SVG</button>
+          <button class="btn primary" id="btnPng">下载 PNG</button>
+          <button class="btn" id="btnPrint">打印</button>
+        </div>
+      </div>
+      <div class="preview-shell"><canvas id="previewCanvas" width="800" height="320"></canvas></div>
+      <div class="hint">可直接把 PNG 粘进 Word / 微信 / PPT；SVG 可在浏览器或设计软件中继续编辑。</div>
+    </section>
+  </div>
+
+  <!-- 右：样式 -->
+  <aside class="panel right">
+    <h2>样式调节</h2>
+    <div class="slider-row"><div class="lab"><span>字号</span><b id="fontSizeVal">56</b></div><input type="range" id="fontSize" min="16" max="120" value="56"></div>
+    <div class="slider-row"><div class="lab"><span>行距</span><b id="lineHeightVal">1.35</b></div><input type="range" id="lineHeight" min="0.9" max="2.2" step="0.05" value="1.35"></div>
+    <div class="slider-row"><div class="lab"><span>字距</span><b id="letterSpacingVal">4</b></div><input type="range" id="letterSpacing" min="-12" max="40" value="4"></div>
+    <div class="two">
+      <div class="slider-row"><div class="lab"><span>横缩</span><b id="scaleXVal">100%</b></div><input type="range" id="scaleX" min="50" max="150" value="100"></div>
+      <div class="slider-row"><div class="lab"><span>纵缩</span><b id="scaleYVal">100%</b></div><input type="range" id="scaleY" min="50" max="150" value="100"></div>
+    </div>
+    <div class="slider-row"><div class="lab"><span>角度抖动</span><b id="jitterVal">1.2°</b></div><input type="range" id="jitter" min="0" max="9" step="0.2" value="1.2"></div>
+    <div class="slider-row"><div class="lab"><span>笔触叠加</span><b id="textureVal">1</b></div><input type="range" id="texture" min="0" max="3" value="1"></div>
+    <div class="slider-row"><div class="lab"><span>边缘柔化</span><b id="blurVal">0.2</b></div><input type="range" id="blur" min="0" max="1.5" step="0.1" value="0.2"></div>
+    <div class="slider-row">
+      <label class="field">墨色</label>
+      <div class="swatch"><input type="color" id="ink" value="#23201d"><span class="hint" id="inkVal" style="margin:0">#23201d</span></div>
+    </div>
+    <div class="slider-row">
+      <label class="field">纸张</label>
+      <select id="paper">
+        <option value="transparent">透明</option>
+        <option value="white">白纸</option>
+        <option value="ruled">横线纸</option>
+        <option value="grid">方格纸</option>
+      </select>
+    </div>
+    <div class="slider-row">
+      <label class="field">缺字回退字体</label>
+      <select id="fallback">
+        <option value="kai">楷体（最接近手写）</option>
+        <option value="script">英文手写体</option>
+        <option value="song">宋体</option>
+        <option value="hei">黑体</option>
+        <option value="sans">无衬线</option>
+      </select>
+      <label class="field">回退字重 <span id="weightVal">500</span></label>
+      <input type="range" id="weight" min="300" max="900" step="100" value="500">
+    </div>
+    <button class="btn" id="btnReset" style="width:100%">恢复默认样式</button>
+    <div class="hint" style="margin-top:12px">工具完全在本地浏览器运行。仅用于个人创作与已授权字体，请勿用于伪造签名或冒充他人文件。</div>
+  </aside>
+</main>
+
+<div class="footnote">字迹仿制台 · 样本与生成结果保存在本机浏览器，不会上传 · 建议用 Edge 打开并刷新一次即可安装为本地应用</div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const DEFAULT_CHARS = Array.from("的一是在不了有和人这中大为上个国我以要他时来用们生到作地于出就分对成会可主发年动同工也能下过子说产种面而方后多定行学法所民得经十三之进着等部度家电力里如水化高自二理起小物现实加量都两体制机当使点从业本去把性好应开它合还因由其些然前外天政四日那社义事平形相全表间样与关各重新线内数正心反你明看原又么利比或但质气第向道命此变条只没结解问意建月公无系军很情者最立代想已通并提直题党程展五果料象员革位入常文总次品式活设及管特件长求老头基资边流路级少图山统接知较将组见计别她手角期根论运农指几九区强放决西被干做必战先回则任取据处队南给色光门即保治北造百规热领七海口东导器压志世金增争济阶油思术极交受联什认六共权收证改清己美再采转更单风切打白教速花带安场身车例真务具万每目至达走积示议声报斗完类八离华名确才科张信马节话米整空元况今集温传土许步群广石记需段研界拉林律叫且究观越织装影算低持音众书布复容儿须际商非验连断深难近矿千周委素技备半办青省列习响约支般史感劳便团往酸历市克何除消构府称太准精值号率族维划选标写存候毛亲快效斯院查江型眼王按格养易置派层片始却专状育厂京识适属圆包火住调满县局照参红细引听该铁价严龙飞");
+
+const DEFAULT_STYLE = {
+  fontSize:56, lineHeight:1.35, letterSpacing:4, scaleX:1, scaleY:1,
+  jitter:1.2, texture:1, blur:0.2, ink:"#23201d", paper:"transparent",
+  fallback:"kai", weight:500
+};
+
+const state = {
+  baseCanvas:null, workCanvas:null, sampleDataUrl:null,
+  glyphs:{}, selected:null,
+  grid:{rows:10, cols:10, margin:4, gap:1},
+  threshold:170, invert:false,
+  style:{...DEFAULT_STYLE},
+  seed:42, drawOps:[], bgInfo:null
+};
+
+const FONT_MAP = {
+  kai:'"KaiTi","STKaiti","楷体",serif',
+  script:'"Segoe Script","Bradley Hand","Comic Sans MS",cursive',
+  song:'"SimSun","Songti SC",serif',
+  hei:'"Microsoft YaHei","PingFang SC",sans-serif',
+  sans:'sans-serif'
+};
+const imageCache = new Map();
+
+function toast(msg){
+  const el=$("toast"); el.textContent=msg; el.classList.add("show");
+  clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove("show"),2200);
+}
+function download(href,name){
+  const a=document.createElement("a"); a.href=href; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+}
+function downloadBlob(blob,name){
+  const u=URL.createObjectURL(blob); download(u,name); setTimeout(()=>URL.revokeObjectURL(u),2000);
+}
+function escapeXml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"}[c]));}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function rand(i,s){const x=Math.sin((i+1)*127.1+(s+1)*311.7+state.seed)*43758.5453;return x-Math.floor(x);}
+
+/* ---------- 样本处理 ---------- */
+function loadSampleFromDataUrl(dataUrl,name){
+  const img=new Image();
+  img.onload=()=>{
+    const scale=Math.min(1,1400/img.width);
+    const w=Math.max(1,Math.round(img.width*scale)), h=Math.max(1,Math.round(img.height*scale));
+    const base=document.createElement("canvas"); base.width=w; base.height=h;
+    base.getContext("2d").drawImage(img,0,0,w,h);
+    state.baseCanvas=base; state.sampleDataUrl=dataUrl;
+    $("sampleName").textContent=name||"已载入样本";
+    processSample(); drawSample(); updateCharCount();
+    toast("样本已载入，可调整网格后切分");
+  };
+  img.onerror=()=>toast("图片读取失败");
+  img.src=dataUrl;
+}
+function processSample(){
+  if(!state.baseCanvas) return;
+  const {width:w,height:h}=state.baseCanvas;
+  const src=state.baseCanvas.getContext("2d").getImageData(0,0,w,h).data;
+  const work=document.createElement("canvas"); work.width=w; work.height=h;
+  const ctx=work.getContext("2d"); const out=ctx.createImageData(w,h); const d=out.data;
+  const t=state.threshold, soft=20;
+  for(let i=0;i<src.length;i+=4){
+    const lum=0.299*src[i]+0.587*src[i+1]+0.114*src[i+2];
+    const dist=state.invert ? lum-t : t-lum;
+    let a=clamp((dist+soft)*255/(soft*2),0,255);
+    if(dist>soft) a=255; if(dist<-soft) a=0;
+    d[i]=0; d[i+1]=0; d[i+2]=0; d[i+3]=a;
+  }
+  ctx.putImageData(out,0,0); state.workCanvas=work;
+}
+function gridRects(w,h){
+  const g=state.grid;
+  const mx=w*g.margin/100, my=h*g.margin/100;
+  const gx=w*g.gap/100, gy=h*g.gap/100;
+  const cw=Math.max(2,(w-2*mx-(g.cols-1)*gx)/g.cols);
+  const ch=Math.max(2,(h-2*my-(g.rows-1)*gy)/g.rows);
+  const rects=[];
+  for(let r=0;r<g.rows;r++) for(let c=0;c<g.cols;c++)
+    rects.push({x:mx+c*(cw+gx),y:my+r*(ch+gy),w:cw,h:ch,index:r*g.cols+c});
+  return rects;
+}
+function drawSample(){
+  const cv=$("sampleCanvas"), ctx=cv.getContext("2d");
+  if(!state.workCanvas){ctx.clearRect(0,0,cv.width,cv.height);ctx.fillStyle="#faf8f5";ctx.fillRect(0,0,cv.width,cv.height);ctx.fillStyle="#9a9288";ctx.font="14px sans-serif";ctx.textAlign="center";ctx.fillText("尚未载入样本",cv.width/2,cv.height/2);return;}
+  const w=state.workCanvas.width,h=state.workCanvas.height;
+  cv.width=w; cv.height=h;
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);
+  ctx.drawImage(state.workCanvas,0,0);
+  const rects=gridRects(w,h);
+  ctx.save();ctx.setLineDash([Math.max(3,w/220),Math.max(2,w/300)]);
+  ctx.strokeStyle="rgba(180,71,47,.65)";ctx.lineWidth=Math.max(1,w/700);
+  for(const r of rects){ctx.strokeRect(r.x,r.y,r.w,r.h);}
+  if(state.selected!==null&&rects[state.selected]){
+    const s=rects[state.selected];ctx.setLineDash([]);ctx.fillStyle="rgba(180,71,47,.10)";ctx.fillRect(s.x,s.y,s.w,s.h);
+    ctx.strokeStyle="#b4472f";ctx.lineWidth=Math.max(2,w/400);ctx.strokeRect(s.x,s.y,s.w,s.h);
+  }
+  ctx.restore();
+}
+function charArray(){return Array.from($("chars").value.replace(/\s/g,""));}
+function updateCharCount(){
+  const need=state.grid.rows*state.grid.cols, have=charArray().length;
+  $("charCount").textContent=`${have} / ${need} 字符`+(have<need?"（不足）":have>need?"（多余忽略）":"");
+}
+function cropCell(rect){
+  if(!state.workCanvas||!rect) return null;
+  const tmp=document.createElement("canvas");
+  tmp.width=Math.max(2,Math.round(rect.w)); tmp.height=Math.max(2,Math.round(rect.h));
+  const tc=tmp.getContext("2d");
+  tc.drawImage(state.workCanvas,rect.x,rect.y,rect.w,rect.h,0,0,tmp.width,tmp.height);
+  const data=tc.getImageData(0,0,tmp.width,tmp.height).data;
+  let minX=tmp.width,minY=tmp.height,maxX=-1,maxY=-1;
+  for(let y=0;y<tmp.height;y++)for(let x=0;x<tmp.width;x++){
+    if(data[(y*tmp.width+x)*4+3]>12){if(x<minX)minX=x;if(x>maxX)maxX=x;if(y<minY)minY=y;if(y>maxY)maxY=y;}
+  }
+  if(maxX<0) return null;
+  const pad=Math.max(1,Math.round(Math.min(tmp.width,tmp.height)*0.03));
+  minX=clamp(minX-pad,0,tmp.width);minY=clamp(minY-pad,0,tmp.height);
+  maxX=clamp(maxX+pad,0,tmp.width-1);maxY=clamp(maxY+pad,0,tmp.height-1);
+  const sw=maxX-minX+1,sh=maxY-minY+1;
+  const out=document.createElement("canvas");out.width=sw;out.height=sh;
+  out.getContext("2d").drawImage(tmp,minX,minY,sw,sh,0,0,sw,sh);
+  return {dataUrl:out.toDataURL("image/png"),w:sw,h:sh};
+}
+function showCrop(){
+  const cv=$("cropCanvas"),ctx=cv.getContext("2d");ctx.clearRect(0,0,cv.width,cv.height);
+  if(state.selected===null||!state.workCanvas)return;
+  const rects=gridRects(state.workCanvas.width,state.workCanvas.height);
+  const g=cropCell(rects[state.selected]); if(!g)return;
+  const img=new Image();img.onload=()=>{
+    const s=Math.min((cv.width-8)/img.width,(cv.height-8)/img.height,1);
+    ctx.drawImage(img,(cv.width-img.width*s)/2,(cv.height-img.height*s)/2,img.width*s,img.height*s);
+  };img.src=g.dataUrl;
+}
+function storeGlyph(char,glyph, silent){
+  if(!char||Array.from(char).length!==1){toast("请填写单个字符");return false;}
+  if(!glyph){toast("该格子没有检测到笔画");return false;}
+  state.glyphs[char]={dataUrl:glyph.dataUrl,w:glyph.w,h:glyph.h};
+  imageCache.clear(); renderGlyphGrid(); scheduleRender(); saveLocal();
+  if(!silent)toast(`已存入「${char}」`);
+  return true;
+}
+function applySplit(){
+  if(!state.workCanvas){toast("请先上传样本");return;}
+  const chars=charArray(), need=state.grid.rows*state.grid.cols;
+  if(chars.length<need){toast(`字符不足：需要 ${need} 个，当前 ${chars.length} 个`);return;}
+  const rects=gridRects(state.workCanvas.width,state.workCanvas.height);
+  let n=0;
+  rects.forEach((r,i)=>{const g=cropCell(r);if(g&&storeGlyph(chars[i],g,true))n++;});
+  toast(`切分完成，入库 ${n} 个字`);
+}
+function renderGlyphGrid(){
+  const box=$("glyphGrid");box.innerHTML="";
+  const keys=Object.keys(state.glyphs);
+  $("glyphCount").textContent=`${keys.length} 字`;
+  if(!keys.length){box.innerHTML='<div class="empty">暂无字形，先上传样本并切分</div>';return;}
+  for(const ch of keys){
+    const d=document.createElement("div");d.className="glyph";d.title=`点击填入「${ch}」`;
+    const img=document.createElement("img");img.src=state.glyphs[ch].dataUrl;
+    const b=document.createElement("b");b.textContent=ch;
+    const del=document.createElement("button");del.className="del";del.textContent="×";del.title="删除";
+    del.onclick=e=>{e.stopPropagation();delete state.glyphs[ch];imageCache.clear();renderGlyphGrid();scheduleRender();saveLocal();};
+    d.onclick=()=>{$("charInput").value=ch;};
+    d.append(img,b,del);box.appendChild(d);
+  }
+}
+
+/* ---------- 渲染 ---------- */
+function getGlyphImage(ch,cb){
+  if(imageCache.has(ch))return imageCache.get(ch);
+  const g=state.glyphs[ch];if(!g)return null;
+  const img=new Image();
+  img.onload=()=>{imageCache.set(ch,img);if(cb)cb();};
+  img.src=g.dataUrl;
+  return null;
+}
+function advanceOf(ch){
+  const s=state.style;
+  if(ch===" ") return s.fontSize*0.34+s.letterSpacing;
+  const g=state.glyphs[ch];
+  const base=g ? s.fontSize*s.scaleX*clamp(g.w/g.h*0.92,0.42,1.35) : s.fontSize*s.scaleX*(/[\u4e00-\u9fa5]/.test(ch)?0.96:0.62);
+  return base+s.letterSpacing;
+}
+function measureLines(lines){
+  return lines.map(line=>{
+    let w=0;for(const ch of Array.from(line))w+=advanceOf(ch);
+    return {text:line,width:Math.max(0,w)};
+  });
+}
+function scheduleRender(){cancelAnimationFrame(scheduleRender._r);scheduleRender._r=requestAnimationFrame(renderPreview);}
+
+function renderPreview(){
+  const s=state.style;
+  const raw=$("textInput").value;
+  const lines=raw.length?raw.split("\n"):[" "];
+  const ms=measureLines(lines);
+  const lineH=s.fontSize*s.lineHeight;
+  const pad=Math.max(18,Math.round(s.fontSize*0.35));
+  let W=Math.max(80,Math.ceil(Math.max(...ms.map(m=>m.width))+pad*2));
+  let H=Math.max(60,Math.ceil(ms.length*lineH+pad*2));
+  W=Math.min(W,5000);H=Math.min(H,5000);
+  const cv=$("previewCanvas");cv.width=W;cv.height=H;
+  const ctx=cv.getContext("2d");ctx.clearRect(0,0,W,H);
+
+  const paper=(s.paper==="transparent"&&!$("transparentBg").checked)?"white":s.paper;
+  state.bgInfo={paper,W,H,lineH,pad};
+  if(paper!=="transparent"){
+    ctx.fillStyle="#fff";ctx.fillRect(0,0,W,H);
+    if(paper==="ruled"){
+      ctx.strokeStyle="#d9e5ef";ctx.lineWidth=1;
+      for(let y=pad+lineH-0.2*lineH;y<H-pad/2;y+=lineH){ctx.beginPath();ctx.moveTo(pad/2,y);ctx.lineTo(W-pad/2,y);ctx.stroke();}
+    }else if(paper==="grid"){
+      ctx.strokeStyle="#e7e2da";ctx.lineWidth=1;const step=s.fontSize;
+      for(let x=pad%step;x<W;x+=step){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+      for(let y=pad%step;y<H;y+=step){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+    }
+  }
+
+  const layer=document.createElement("canvas");layer.width=W;layer.height=H;
+  const lc=layer.getContext("2d");
+  state.drawOps=[];
+  const family=FONT_MAP[s.fallback]||FONT_MAP.kai;
+  let idx=0;
+  ms.forEach((m,li)=>{
+    let x=pad;
+    const baseline=pad+li*lineH+s.fontSize*0.84;
+    for(const ch of Array.from(m.text)){
+      const adv=advanceOf(ch);
+      if(ch!==" "){
+        const jx=(rand(idx,1)-0.5)*s.jitter*1.2;
+        const jy=(rand(idx,2)-0.5)*s.jitter*0.8;
+        const ang=(rand(idx,3)-0.5)*s.jitter*Math.PI/180;
+        const g=state.glyphs[ch];
+        if(g){
+          const th=s.fontSize*s.scaleY*clamp(0.92+(g.h/g.w-1)*0.03,0.72,1.18);
+          let tw=th*(g.w/g.h);
+          const maxW=s.fontSize*s.scaleX*1.4;
+          if(tw>maxW){tw=maxW;th=tw/(g.w/g.h);}
+          const px=x+jx,py=baseline-th*0.82+jy;
+          state.drawOps.push({type:"glyph",dataUrl:g.dataUrl,x:px,y:py,w:tw,h:th,angle:ang,cx:px+tw/2,cy:py+th/2});
+          const img=getGlyphImage(ch,()=>scheduleRender());
+          if(img&&img.width){
+            drawRotated(lc,px,py,tw,th,ang,()=>{
+              lc.fillStyle="#000";
+              for(let p=0;p<=s.texture;p++){
+                lc.globalAlpha=p===0?1:0.16/Math.max(1,p);
+                const ox=p===0?0:(rand(idx,10+p)-0.5)*2.2;
+                const oy=p===0?0:(rand(idx,20+p)-0.5)*2.2;
+                lc.drawImage(img,px+ox,py+oy,tw,th);
+              }
+              lc.globalAlpha=1;
+            });
+          }
+        }else{
+          lc.font=`${s.weight} ${Math.round(s.fontSize*s.scaleY)}px ${family}`;
+          const w=lc.measureText(ch).width;
+          const px=x+jx,py=baseline-s.fontSize*s.scaleY*0.82+jy;
+          state.drawOps.push({type:"text",ch,x:px,y:py,w,h:s.fontSize*s.scaleY,angle:ang,cx:px+w/2,cy:py+s.fontSize*s.scaleY/2,font:`${s.weight} ${Math.round(s.fontSize*s.scaleY)}px ${family}`,size:Math.round(s.fontSize*s.scaleY),color:s.ink});
+          drawRotated(lc,px,py,w,s.fontSize*s.scaleY,ang,()=>{
+            lc.font=`${s.weight} ${Math.round(s.fontSize*s.scaleY)}px ${family}`;
+            lc.fillStyle="#000";
+            for(let p=0;p<=s.texture;p++){
+              lc.globalAlpha=p===0?1:0.14/Math.max(1,p);
+              const ox=p===0?0:(rand(idx,10+p)-0.5)*1.8;
+              const oy=p===0?0:(rand(idx,20+p)-0.5)*1.8;
+              lc.fillText(ch,px+ox,baseline+jy+oy);
+            }
+            lc.globalAlpha=1;
+          });
+        }
+      }
+      x+=adv;idx++;
+    }
+  });
+
+  lc.globalCompositeOperation="source-in";
+  lc.fillStyle=s.ink;
+  lc.fillRect(0,0,W,H);
+  lc.globalCompositeOperation="source-over";
+  ctx.save();
+  if(s.blur>0)ctx.filter=`blur(${s.blur}px)`;
+  ctx.drawImage(layer,0,0);
+  ctx.restore();
+  updateCoverage(raw);
+}
+function drawRotated(ctx,x,y,w,h,angle,fn){
+  ctx.save();
+  if(angle){ctx.translate(x+w/2,y+h/2);ctx.rotate(angle);ctx.translate(-(x+w/2),-(y+h/2));}
+  fn();ctx.restore();
+}
+function updateCoverage(raw){
+  const chars=Array.from(new Set(Array.from(raw).filter(c=>!/\s/.test(c))));
+  const miss=chars.filter(c=>!state.glyphs[c]);
+  const hit=chars.length-miss.length;
+  const box=$("coverage");
+  box.innerHTML=`<div><strong>字库覆盖</strong><br>${hit} / ${chars.length} 字</div><div style="flex:1"><strong>缺字（自动回退字体）</strong><br><span class="missing">${miss.length?escapeXml(miss.join(" ")):"无"}</span></div>`;
+}
+
+/* ---------- 导出 ---------- */
+function exportPNG(){
+  const cv=$("previewCanvas");download(cv.toDataURL("image/png"),`字迹_${Date.now()}.png`);toast("PNG 已下载");
+}
+async function copyPNG(){
+  const cv=$("previewCanvas");
+  try{
+    const blob=await new Promise(r=>cv.toBlob(r,"image/png"));
+    await navigator.clipboard.write([new ClipboardItem({"image/png":blob})]);
+    toast("图片已复制，可直接粘贴");
+  }catch(e){exportPNG();toast("当前浏览器不支持复制图片，已改为下载");}
+}
+function exportSVG(){
+  const b=state.bgInfo;if(!b)return;
+  const parts=[`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${b.W}" height="${b.H}" viewBox="0 0 ${b.W} ${b.H}">`];
+  parts.push(`<defs><filter id="inkTint" x="-20%" y="-20%" width="140%" height="140%"><feFlood flood-color="${state.style.ink}" result="c"/><feComposite in="c" in2="SourceAlpha" operator="in"/></filter></defs>`);
+  if(b.paper!=="transparent"){
+    parts.push(`<rect width="100%" height="100%" fill="#ffffff"/>`);
+    if(b.paper==="ruled"){
+      for(let y=b.pad+b.lineH*0.8;y<b.H-b.pad/2;y+=b.lineH)parts.push(`<line x1="${b.pad/2}" y1="${y}" x2="${b.W-b.pad/2}" y2="${y}" stroke="#d9e5ef" stroke-width="1"/>`);
+    }else if(b.paper==="grid"){
+      const step=state.style.fontSize;
+      for(let x=b.pad%step;x<b.W;x+=step)parts.push(`<line x1="${x}" y1="0" x2="${x}" y2="${b.H}" stroke="#e7e2da" stroke-width="1"/>`);
+      for(let y=b.pad%step;y<b.H;y+=step)parts.push(`<line x1="0" y1="${y}" x2="${b.W}" y2="${y}" stroke="#e7e2da" stroke-width="1"/>`);
+    }
+  }
+  for(const op of state.drawOps){
+    const tr=op.angle?` transform="rotate(${op.angle*180/Math.PI} ${op.cx} ${op.cy})"`:"";
+    if(op.type==="glyph"){
+      parts.push(`<image x="${op.x}" y="${op.y}" width="${op.w}" height="${op.h}" xlink:href="${op.dataUrl}" preserveAspectRatio="none" filter="url(#inkTint)"${tr}/>`);
+    }else{
+      parts.push(`<text x="${op.x}" y="${op.y+op.size*0.82}" font-family="${escapeXml(op.font.split(/px /)[1]||"serif")}" font-size="${op.size}" font-weight="${state.style.weight}" fill="${op.color}"${tr}>${escapeXml(op.ch)}</text>`);
+    }
+  }
+  parts.push("</svg>");
+  downloadBlob(new Blob([parts.join("")],{type:"image/svg+xml;charset=utf-8"}),`字迹_${Date.now()}.svg`);
+  toast("SVG 已下载");
+}
+function printPreview(){
+  const url=$("previewCanvas").toDataURL("image/png");
+  const w=window.open("","_blank");
+  if(!w){toast("请允许弹窗后重试");return;}
+  w.document.write(`<title>打印字迹</title><style>body{margin:0;display:grid;place-items:center;min-height:100vh}img{max-width:100%}@media print{body{min-height:auto}}</style><img src="${url}" onload="setTimeout(()=>window.print(),200)">`);
+  w.document.close();
+}
+
+/* ---------- 工程存取 ---------- */
+function saveLocal(){
+  try{
+    localStorage.setItem("ziji_state",JSON.stringify({glyphs:state.glyphs,style:state.style,grid:state.grid,chars:$("chars").value,text:$("textInput").value}));
+  }catch(e){}
+}
+function restoreLocal(){
+  try{
+    const d=JSON.parse(localStorage.getItem("ziji_state")||"null");if(!d)return;
+    if(d.glyphs)state.glyphs=d.glyphs;
+    if(d.style)state.style={...DEFAULT_STYLE,...d.style};
+    if(d.grid)state.grid={...state.grid,...d.grid};
+    if(d.chars)$("chars").value=d.chars;
+    if(d.text)$("textInput").value=d.text;
+  }catch(e){}
+}
+function exportProject(){
+  const data={app:"ziji-studio",version:1,glyphs:state.glyphs,style:state.style,grid:state.grid,chars:$("chars").value,text:$("textInput").value,sample:state.sampleDataUrl};
+  downloadBlob(new Blob([JSON.stringify(data)],{type:"application/json"}),`字迹工程_${Date.now()}.json`);toast("工程已保存");
+}
+function importProject(file){
+  const fr=new FileReader();
+  fr.onload=()=>{
+    try{
+      const d=JSON.parse(fr.result);
+      if(!d.glyphs)throw new Error("bad");
+      state.glyphs=d.glyphs;state.style={...DEFAULT_STYLE,...(d.style||{})};
+      state.grid={...state.grid,...(d.grid||{})};
+      $("chars").value=d.chars||DEFAULT_CHARS.join("");
+      $("textInput").value=d.text||"你好，世界！";
+      syncControls();renderGlyphGrid();scheduleRender();saveLocal();
+      if(d.sample)loadSampleFromDataUrl(d.sample,"工程样本");
+      toast("工程已载入");
+    }catch(e){toast("工程文件无效");}
+  };
+  fr.readAsText(file);
+}
+
+/* ---------- 示例样本 ---------- */
+function loadDemo(){
+  const w=1000,h=1000,c=document.createElement("canvas");c.width=w;c.height=h;
+  const ctx=c.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);
+  const chars=charArray().length>=100?charArray():DEFAULT_CHARS;
+  const rects=gridRects(w,h);
+  ctx.fillStyle="#222";ctx.textAlign="center";ctx.textBaseline="middle";
+  rects.forEach((r,i)=>{
+    ctx.save();ctx.translate(r.x+r.w/2,r.y+r.h/2);ctx.rotate((rand(i,7)-0.5)*0.09);
+    const size=Math.min(r.w,r.h)*0.78;
+    ctx.font=`${size}px "KaiTi","STKaiti","楷体",cursive`;
+    ctx.fillText(chars[i]||"字",0,size*0.04);ctx.restore();
+  });
+  const url=c.toDataURL("image/png");
+  loadSampleFromDataUrl(url,"示例样本（楷体生成）");
+}
+
+/* ---------- 控件绑定 ---------- */
+function syncControls(){
+  const s=state.style,g=state.grid;
+  $("rows").value=g.rows;$("cols").value=g.cols;$("margin").value=g.margin;$("gap").value=g.gap;
+  $("marginVal").textContent=g.margin+"%";$("gapVal").textContent=g.gap+"%";
+  $("threshold").value=state.threshold;$("thresholdVal").textContent=state.threshold;$("invert").checked=state.invert;
+  $("fontSize").value=s.fontSize;$("fontSizeVal").textContent=s.fontSize;
+  $("lineHeight").value=s.lineHeight;$("lineHeightVal").textContent=s.lineHeight;
+  $("letterSpacing").value=s.letterSpacing;$("letterSpacingVal").textContent=s.letterSpacing;
+  $("scaleX").value=s.scaleX*100;$("scaleXVal").textContent=Math.round(s.scaleX*100)+"%";
+  $("scaleY").value=s.scaleY*100;$("scaleYVal").textContent=Math.round(s.scaleY*100)+"%";
+  $("jitter").value=s.jitter;$("jitterVal").textContent=s.jitter+"°";
+  $("texture").value=s.texture;$("textureVal").textContent=s.texture;
+  $("blur").value=s.blur;$("blurVal").textContent=s.blur;
+  $("ink").value=s.ink;$("inkVal").textContent=s.ink;
+  $("paper").value=s.paper;$("transparentBg").checked=s.paper==="transparent";
+  $("fallback").value=s.fallback;$("weight").value=s.weight;$("weightVal").textContent=s.weight;
+}
+function bindRange(id,key,scale,label,fmt){
+  $(id).addEventListener("input",e=>{
+    const v=parseFloat(e.target.value)*(scale||1);
+    state.style[key]=v;$(label).textContent=fmt?fmt(v):v;
+    imageCache.clear();scheduleRender();saveLocal();
+  });
+}
+function bindAll(){
+  $("chars").value=DEFAULT_CHARS.slice(0,100).join("");
+  restoreLocal();syncControls();renderGlyphGrid();drawSample();updateCharCount();scheduleRender();
+  if(new URLSearchParams(location.search).has("demo")){
+    setTimeout(()=>{loadDemo();setTimeout(applySplit,1500);},300);
+  }
+
+  $("btnUpload").onclick=()=>$("imageInput").click();
+  $("imageInput").onchange=e=>{
+    const f=e.target.files[0];if(!f)return;
+    const fr=new FileReader();fr.onload=()=>loadSampleFromDataUrl(fr.result,f.name);fr.readAsDataURL(f);
+  };
+  $("btnClearSample").onclick=()=>{state.baseCanvas=null;state.workCanvas=null;state.sampleDataUrl=null;state.selected=null;$("sampleName").textContent="未载入样本";drawSample();};
+  $("btnDemo").onclick=loadDemo;
+  $("btnApply").onclick=applySplit;
+  ["rows","cols"].forEach(id=>$(id).addEventListener("change",()=>{
+    state.grid[id]=clamp(parseInt($(id).value)||1,1,30);$(id).value=state.grid[id];drawSample();updateCharCount();saveLocal();
+  }));
+  ["margin","gap"].forEach(id=>$(id).addEventListener("input",()=>{
+    state.grid[id]=parseFloat($(id).value);$(id+"Val").textContent=state.grid[id]+"%";drawSample();saveLocal();
+  }));
+  $("threshold").addEventListener("input",e=>{
+    state.threshold=parseInt(e.target.value);$("thresholdVal").textContent=state.threshold;
+    processSample();drawSample();showCrop();
+  });
+  $("invert").addEventListener("change",e=>{state.invert=e.target.checked;processSample();drawSample();showCrop();});
+  $("chars").addEventListener("input",()=>{updateCharCount();saveLocal();});
+  $("sampleCanvas").addEventListener("click",e=>{
+    if(!state.workCanvas)return;
+    const r=$("sampleCanvas").getBoundingClientRect();
+    const x=(e.clientX-r.left)*$("sampleCanvas").width/r.width;
+    const y=(e.clientY-r.top)*$("sampleCanvas").height/r.height;
+    const rects=gridRects(state.workCanvas.width,state.workCanvas.height);
+    const hit=rects.findIndex(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h);
+    if(hit<0)return;
+    state.selected=hit;drawSample();showCrop();
+    const ch=charArray()[hit];if(ch)$("charInput").value=ch;
+  });
+  $("btnStore").onclick=()=>{
+    if(state.selected===null||!state.workCanvas){toast("请先点选一个格子");return;}
+    const rects=gridRects(state.workCanvas.width,state.workCanvas.height);
+    storeGlyph($("charInput").value.trim(),cropCell(rects[state.selected]));
+  };
+
+  bindRange("fontSize","fontSize",1,"fontSizeVal",v=>Math.round(v));
+  bindRange("lineHeight","lineHeight",1,"lineHeightVal",v=>v.toFixed(2));
+  bindRange("letterSpacing","letterSpacing",1,"letterSpacingVal",v=>Math.round(v));
+  bindRange("scaleX","scaleX",0.01,"scaleXVal",v=>Math.round(v*100)+"%");
+  bindRange("scaleY","scaleY",0.01,"scaleYVal",v=>Math.round(v*100)+"%");
+  bindRange("jitter","jitter",1,"jitterVal",v=>v+"°");
+  bindRange("texture","texture",1,"textureVal",v=>v);
+  bindRange("blur","blur",1,"blurVal",v=>v);
+  $("ink").addEventListener("input",e=>{state.style.ink=e.target.value;$("inkVal").textContent=e.target.value;imageCache.clear();scheduleRender();saveLocal();});
+  $("paper").addEventListener("change",e=>{state.style.paper=e.target.value;$("transparentBg").checked=e.target.value==="transparent";scheduleRender();saveLocal();});
+  $("transparentBg").addEventListener("change",e=>{state.style.paper=e.target.checked?"transparent":"white";$("paper").value=state.style.paper;scheduleRender();saveLocal();});
+  $("fallback").addEventListener("change",e=>{state.style.fallback=e.target.value;scheduleRender();saveLocal();});
+  $("weight").addEventListener("input",e=>{state.style.weight=parseInt(e.target.value);$("weightVal").textContent=state.style.weight;scheduleRender();saveLocal();});
+  $("btnReset").onclick=()=>{state.style={...DEFAULT_STYLE};syncControls();imageCache.clear();scheduleRender();saveLocal();toast("样式已重置");};
+  $("textInput").addEventListener("input",()=>{scheduleRender();saveLocal();});
+
+  $("btnPng").onclick=exportPNG;
+  $("btnCopy").onclick=copyPNG;
+  $("btnSvg").onclick=exportSVG;
+  $("btnPrint").onclick=printPreview;
+  $("btnSave").onclick=exportProject;
+  $("btnLoad").onclick=()=>$("projectInput").click();
+  $("projectInput").onchange=e=>{const f=e.target.files[0];if(f)importProject(f);e.target.value="";};
+
+  let deferred=null;
+  window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("btnInstall").hidden=false;});
+  $("btnInstall").onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$("btnInstall").hidden=true;};
+  if(window.matchMedia("(display-mode: standalone)").matches)$("btnInstall").hidden=true;
+  if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+bindAll();
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "字迹仿制台 - 个人字库工具",
+  "short_name": "字迹仿制台",
+  "description": "上传手写样本，建立个人字库，排版并导出 PNG / SVG。本地运行，不上传图片。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f3ef",
+  "theme_color": "#b4472f",
+  "orientation": "any",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
