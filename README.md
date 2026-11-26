@@ -4,7 +4,7 @@
 
 ![工作台](docs/screenshot-studio.png)
 
-[在线演示](https://john-j-ai.github.io/project-04-inkfont/) · [Releases](https://github.com/John-J-ai/project-04-inkfont/releases)
+[在线演示](https://john-j-ai.github.io/project-04-inkfont/?demo=1) · [Releases](https://github.com/John-J-ai/project-04-inkfont/releases)
 
 ## 为什么做这个
 
